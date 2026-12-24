@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org; base-uri 'none'; form-action 'none'">
+<title>Kalorien</title>
+<meta name="description" content="Kalorien-Tracker mit Barcode-Scanner">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kalorien">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="strip"><div>
+<h1>Kalorien</h1>
+<button id="prev" aria-label="Vorheriger Tag">‹</button>
+<button id="dlabel" aria-label="Zu heute springen">Heute</button>
+<button id="next" aria-label="Nächster Tag">›</button>
+</div></header>
+<main>
+<div id="hint" class="hint" hidden><div><b>Zuerst auf den Home-Bildschirm legen</b><span id="hinttxt"></span></div><button id="hintx" aria-label="Hinweis schließen">✕</button></div>
+<section id="sum">
+<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--pale)" stroke-width="12"/><circle id="rg" cx="60" cy="60" r="52" fill="none" stroke="var(--blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 400"/></svg>
+<div class="c"><span class="num" id="rest"></span><span class="mut" id="restl">kcal übrig</span></div></div>
+<div><div id="macs"></div><div class="kpis" id="kp"></div></div>
+<p class="mut" id="extra" hidden></p>
+</section>
+<section><h2>Tagebuch</h2><div id="meals"></div>
+<button id="copy">Gestern übernehmen</button></section>
+<section><h2 id="wkh">Letzte 7 Tage</h2><div id="week"></div><div class="cards" id="wcards"></div></section>
+<section><h2>Gewicht</h2>
+<div class="wrow"><input id="wkg" type="text" inputmode="decimal" aria-label="Gewicht in kg" placeholder="Gewicht in kg (morgens)"><button class="pri" id="wsave">Speichern</button></div>
+<svg id="wsvg" role="img" aria-label="Gewichtsverlauf"></svg>
+<div class="cards" id="wst"></div></section>
+<section><details><summary>Ziele einstellen</summary>
+<div class="grid2">
+<div><label for="sk">Kalorien (kcal)</label><input id="sk" type="text" inputmode="decimal"></div>
+<div><label for="sp">Eiweiß (g)</label><input id="sp" type="text" inputmode="decimal"></div>
+<div><label for="sf">Fett (g)</label><input id="sf" type="text" inputmode="decimal"></div>
+<div><label for="sg">Zieldatum</label><input id="sg" type="date"></div>
+</div>
+<button class="pri" id="ssave">Ziele speichern</button>
+<p class="mut">Kohlenhydrate ergeben sich aus dem Rest. Werte der eingebauten Lebensmittel sind Richtwerte pro 100 g.</p>
+</details>
+<details><summary>Sicherung</summary>
+<p class="mut">Deine Daten liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, z. B. in „Dateien“. Beim Laden wird sie mit den vorhandenen Einträgen zusammengeführt.</p>
+<div class="qb"><button class="pri" id="bsave">Sicherung speichern</button><button id="bload">Sicherung laden</button></div>
+<p class="mut" id="blast"></p>
+<input type="file" id="bfile" accept=".json,application/json" hidden>
+</details>
+<p class="mut">Produktdaten: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>)</p>
+</section>
+</main>
+
+<dialog id="dlg" aria-label="Lebensmittel eintragen">
+<div class="dh"><input id="q" type="search" placeholder="Lebensmittel suchen" aria-label="Lebensmittel suchen" autocomplete="off" enterkeyhint="search"><button id="scan" class="pri">Scannen</button><button id="close" aria-label="Schließen">✕</button></div>
+<div class="db" id="dbody" tabindex="-1" autofocus></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="photo" accept="image/*" capture="environment" hidden>
+<script src="app.js"></script>
+</body>
+</html>
