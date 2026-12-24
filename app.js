@@ -2,6 +2,7 @@
 {
 const K = 'kt1';
 const OFF = 'https://world.openfoodfacts.org';
+const OFF_SEARCH = 'https://search.openfoodfacts.org';
 const OFF_FIELDS = 'code,product_name,product_name_de,brands,nutriments,serving_quantity,serving_quantity_unit,product_quantity,product_quantity_unit';
 const MEALS = [['fr', 'Frühstück'], ['mi', 'Mittagessen'], ['ab', 'Abendessen'], ['sn', 'Snacks']];
 // Name, kcal, Eiweiß, Kohlenhydrate, Fett (pro 100 g), Portion in g, Portionsname
@@ -55,9 +56,75 @@ const RAW = [
   ['Cola Zero',0.3,0,0,0,500,'0,5 l'],
   ['Red Bull',46,0,11,0,250,'1 Dose'],
   ['Orangensaft',45,0.7,10,0.2,250,'1 Glas'],
+  // Neue Einträge nur hinten anfügen, die Position ist die ID. Optional: weitere Suchwörter, dann Zucker, ges. Fett, Salz.
+  ['Buldak Ramen Hot Chicken (Samyang)',400,10,61.4,12.9,140,'1 Packung','samyang feuernudeln instantnudeln bouldak korean noodles',5,5,3],
+  ['Buldak Ramen Carbonara (Samyang)',423,6.2,64.6,15.4,130,'1 Packung','samyang feuernudeln instantnudeln bouldak korean noodles',3.8,7.7,2.6],
+  ['Buldak Ramen Cheese (Samyang)',393,9.3,60,12,140,'1 Packung','samyang feuernudeln instantnudeln bouldak korean noodles käse',5,6.4,2.6],
+  ['Instantnudeln / Ramen (trocken, mit Gewürz)',440,9.5,61,17,85,'1 Packung','yum yum indomie nissin shin ramyun nudelsuppe'],
+  ['Ramen mit Suppe (Restaurant)',90,5,10,3.3,600,'1 Schüssel','nudelsuppe tonkotsu shoyu miso'],
+  ['Sushi gemischt',150,5.5,26,2.5,250,'8 Stück','maki nigiri'],
+  ['Gyoza',190,7.5,24,7,120,'6 Stück','teigtaschen dumplings'],
+  ['Asia-Nudeln gebraten mit Huhn',160,8,20,5,400,'1 Box','nudelbox chow mein wok'],
+  ['Poke Bowl mit Lachs',150,8,17,5.5,450,'1 Bowl','bowl'],
+  ['Kebab-Box mit Pommes',215,11,17,11.5,400,'1 Box','döner kebap box'],
+  ['Dürüm Döner',210,11,19,10,400,'1 Dürüm','kebab kebap yufka wrap'],
+  ['Chicken Nuggets',250,14,17,14,120,'6 Stück','huhn hühnernuggets'],
+  ['Burger mit Käse',255,13,22,13,200,'1 Burger','cheeseburger hamburger'],
+  ['Tiefkühlpizza Salami',255,10.5,28,11,330,'1 Pizza','tk pizza'],
+  ['Pizzaschnitte',265,11,31,10.5,150,'1 Schnitte','pizza stück'],
+  ['Schinken-Käse-Toast',285,14,27,13,150,'1 Toast','sandwich'],
+  ['Wurstsemmel',270,11,33,10,110,'1 Semmel','extrawurst semmel jause'],
+  ['Schnitzelsemmel',265,14,30,10,220,'1 Semmel','schnitzel'],
+  ['Käsespätzle',210,9,23,9,350,'1 Portion','kasnocken'],
+  ['Kaiserschmarrn',235,7,31,9,300,'1 Portion','schmarren'],
+  ['Palatschinke mit Marmelade',220,6,33,7,120,'1 Stück','pfannkuchen crepe'],
+  ['Spaghetti Bolognese',135,7,16,4.5,400,'1 Portion','nudeln pasta'],
+  ['Spaghetti Carbonara',210,8.5,22,9.5,400,'1 Portion','nudeln pasta'],
+  ['Chili con Carne',105,8,8.5,4,400,'1 Portion','bohnen'],
+  ['Gulasch',115,11,4,6,300,'1 Portion','rindsgulasch'],
+  ['Protein Pancakes',200,18,20,5,150,'1 Portion','pfannkuchen eiweiß'],
+  ['Frankfurter',270,12.5,1,24,100,'1 Paar','würstel wiener'],
+  ['Extrawurst',260,12,1,23,20,'1 Scheibe','wurst aufschnitt'],
+  ['Salami',385,21,1,33,10,'1 Scheibe','wurst'],
+  ['Reiswaffel',385,8,81,3,8,'1 Stück','reiswaffeln maiswaffel'],
+  ['Protein-Pudding',78,10,6,1.5,200,'1 Becher','high protein eiweiß pudding'],
+  ['Cottage Cheese',98,12.5,2.5,4.3,200,'1 Becher','hüttenkäse körniger frischkäse'],
+  ['Hafermilch',46,1,7,1.5,250,'1 Glas','haferdrink oat'],
+  ['Creatin (Pulver)',0,0,0,0,5,'1 Portion','kreatin'],
+  ['Nutella',539,6.3,57.5,30.9,15,'1 EL','nussnougat creme aufstrich',56.3,10.6,0.11],
+  ['Milka Alpenmilch',530,6.3,59,29,25,'1 Rippe','schokolade'],
+  ['Kinder Bueno',572,8.6,49.5,37.3,43,'1 Packung (2 Riegel)','schokolade riegel'],
+  ['Kinder Riegel',566,8.7,53.5,35,21,'1 Riegel','schokolade'],
+  ['Snickers',484,8.5,60,23,50,'1 Riegel','schokolade riegel'],
+  ['Twix',495,4.5,65,24,50,'1 Packung','schokolade riegel'],
+  ['Mars',449,4,70,17,51,'1 Riegel','schokolade riegel'],
+  ['KitKat',515,6.5,61,26,41.5,'1 Riegel','schokolade'],
+  ['Manner Schnitten',505,5,64,25,75,'1 Packung','neapolitaner waffeln'],
+  ['Oreo',474,5,68,20,11,'1 Keks','kekse'],
+  ['Haribo Goldbären',343,6.9,77,0.5,100,'1 kleine Packung','gummibärchen gummibären fruchtgummi'],
+  ['Pringles',535,6,53,33,40,'1 Portion','chips'],
+  ['Kartoffelchips',535,6,50,34,40,'1 Portion','kellys lays chips'],
+  ['Soletti',385,11,75,4,40,'1 Portion','salzstangen'],
+  ['Popcorn gesalzen',480,9,52,25,50,'1 Portion','kino'],
+  ['Speiseeis',200,3.5,24,10,60,'1 Kugel','eis gelato vanilleeis'],
+  ['Krapfen mit Marmelade',330,6.5,43,14,75,'1 Krapfen','berliner faschingskrapfen'],
+  ['Croissant',405,8,45,21,60,'1 Stück','kipferl'],
+  ['Fanta',38,0,9,0,500,'0,5 l','orange limo limonade'],
+  ['Sprite',37,0,9,0,500,'0,5 l','limo limonade'],
+  ['Eistee Pfirsich',28,0,6.7,0,500,'0,5 l','rauch ice tea'],
+  ['Almdudler',34,0,8.3,0,500,'0,5 l','kräuterlimonade'],
+  ['Red Bull Sugarfree',3,0,0,0,250,'1 Dose','energy drink zuckerfrei'],
+  ['Monster Energy',47,0,12,0,500,'1 Dose','energy drink'],
+  ['Monster Energy Ultra (ohne Zucker)',2,0,0.9,0,500,'1 Dose','energy drink zero white'],
+  ['Kakao',75,3.5,10.5,2,250,'1 Glas','schokomilch trinkschokolade'],
+  ['Cappuccino',40,2.2,3.3,2,200,'1 Tasse','kaffee latte'],
+  ['Wasser',0,0,0,0,500,'0,5 l','mineralwasser leitungswasser'],
+  ['Kaffee schwarz',2,0.2,0.3,0,200,'1 Tasse','espresso'],
+  ['Bier',42,0.5,3,0,500,'1 Krügerl','lager märzen'],
 ];
-const DRINKS = /^(Milch|Cola|Red Bull|Orangensaft)/;
-const BASE = RAW.map((r, i) => ({ id: 'b' + i, n: r[0], k: r[1], p: r[2], c: r[3], f: r[4], pg: r[5], pl: r[6], u: DRINKS.test(r[0]) ? 'ml' : 'g', base: 1 }));
+const DRINKS = /^(Milch|Cola|Red Bull|Orangensaft|Hafermilch|Fanta|Sprite|Eistee|Almdudler|Monster|Kakao|Cappuccino|Kaffee|Wasser|Bier)/;
+const BASE = RAW.map((r, i) => ({ id: 'b' + i, n: r[0], k: r[1], p: r[2], c: r[3], f: r[4], pg: r[5], pl: r[6], u: DRINKS.test(r[0]) ? 'ml' : 'g', a: r[7] || '', x: r.length > 8 ? { su: r[8], sa: r[9], sl: r[10] } : undefined, base: 1 }));
+const SOURCES = ['BLS', 'Schweizer Nährwertdatenbank', 'Angabe der Kette'];
 const EXTRA = [['su', 'Zucker'], ['sa', 'gesättigtes Fett'], ['fi', 'Ballaststoffe'], ['sl', 'Salz']];
 
 const $ = s => document.querySelector(s);
@@ -111,12 +178,13 @@ function save() {
   catch (e) { toast('Speichern hat nicht geklappt. Mach bitte eine Sicherung.'); return false; }
 }
 
+let DB = [];
 let cur = today(), lastToday = cur, meal = 'fr', sel = null, tab = 'alle', offRes = null, editing = null;
 const ents = d => (S.days[d] && S.days[d].e) || [];
 const setE = (d, a) => { if (a.length) S.days[d] = { d, e: a }; else delete S.days[d]; save(); };
 const tot = d => ents(d).reduce((t, x) => ({ k: t.k + x.k, p: t.p + x.p, c: t.c + x.c, f: t.f + x.f }), { k: 0, p: 0, c: 0, f: 0 });
 const cGoal = () => Math.max(0, r((S.set.k - S.set.p * 4 - S.set.f * 9) / 4));
-const allFoods = () => [...Object.values(S.foods), ...BASE];
+const allFoods = () => [...Object.values(S.foods), ...BASE, ...DB];
 const label = d => {
   const t = today();
   if (d === t) return 'Heute';
@@ -201,11 +269,86 @@ function renderSet() {
 }
 function render() { $('#dlabel').textContent = label(cur); renderSum(); renderMeals(); renderWeek(); renderW(); }
 
+/* ---------- Eingebaute Datenbank und Suche ---------- */
+async function loadDb() {
+  try {
+    const q = await fetch('data/foods.json');
+    if (!q.ok) throw new Error('HTTP ' + q.status);
+    DB = (await q.json()).map(a => ({ id: a[0], n: a[1], k: a[2], p: a[3] || 0, c: a[4] || 0, f: a[5] || 0, x: cleanExtra({ su: a[6], sa: a[7], fi: a[8], sl: a[9] }),
+      src: SOURCES[a[10]], pg: a[11] || 100, pl: a[11] ? '1 Portion' : '', u: a[12] || 'g', db: 1,
+      miss: [[3, 'Eiweiß'], [4, 'Kohlenhydrate'], [5, 'Fett']].filter(m => a[m[0]] == null).map(m => m[1]) }));
+    if (dlg.open && !sel) dRender(true);
+  } catch (e) { console.warn(e); }
+}
+const fold = t => String(t).toLowerCase().replace(/ß/g, 'ss').replace(/ae|ä/g, 'a').replace(/oe|ö/g, 'o').replace(/ue|ü/g, 'u').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9%,.]+/g, ' ').trim();
+// österreichisch, deutsch und schweizerisch gleich behandeln
+const SAME = ['topfen quark', 'palatschinke pfannkuchen crepe mehlomelette', 'semmel brotchen', 'paradeiser tomate', 'erdapfel kartoffel', 'schlagobers obers sahne rahm', 'faschiertes hackfleisch',
+  'marille aprikose', 'karfiol blumenkohl', 'fisolen bohne', 'kukuruz mais', 'melanzani aubergine', 'eierschwammerl pfifferling', 'huhn hahnchen huhner poulet hendl chicken', 'pute truthahn puten',
+  'kebab kebap doner', 'vogerlsalat feldsalat', 'powidl pflaumenmus', 'ribisel johannisbeere', 'kren meerrettich', 'pasta nudel teigwaren', 'sauerrahm schmand', 'joghurt jogurt yoghurt', 'zucchini zucchetti', 'nockerl spatzle']
+  .map(l => l.split(' '));
+const variants = t => {
+  const o = [t];
+  for (const g of SAME) for (const w of g) if (t === w || (t.startsWith(w) && t.length - w.length <= 2)) o.push(...g);
+  return [...new Set(o)];
+};
+function dist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (Math.min(...row) > max) return max + 1;
+    prev = row;
+  }
+  return prev[b.length];
+}
+const idx = new WeakMap();
+const index = f => { let i = idx.get(f); if (!i) { const n = fold(f.n); i = { n, words: (n + ' ' + fold(f.a || '')).split(' ').filter(Boolean) }; idx.set(f, i); } return i; };
+// kleiner Wert = besserer Treffer, null = kein Treffer
+function score(f, toks, fuzzy) {
+  const { n, words } = index(f);
+  let s = 0;
+  for (const vs of toks) {
+    let best = null;
+    vs.forEach((v, vi) => {
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        let p = w === v ? 0 : w.startsWith(v) ? 1 + Math.min(2, (w.length - v.length) / 4) : v.length > 3 && w.includes(v) ? 4 : null;
+        if (p == null && fuzzy && !vi && v.length > 3) {
+          const max = v.length > 7 ? 2 : 1, d = dist(v, w, max);
+          if (d <= max) p = 5 + d;
+        }
+        if (p != null) { p += Math.min(i, 4) * 0.5 + (vi ? 0.3 : 0); if (best == null || p < best) best = p; }
+      }
+    });
+    if (best == null) return null;
+    s += best;
+  }
+  return s + n.length / 40 + (f.db ? 5 : f.base ? 0 : -1);
+}
+function find(q, foods) {
+  const toks = fold(q).split(' ').filter(Boolean).map(variants);
+  if (!toks.length) return { l: [] };
+  const run = fuzzy => foods.map(f => [score(f, toks, fuzzy), f]).filter(x => x[0] != null).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  let l = run(false);
+  if (l.length) return { l };
+  l = run(true);
+  if (!l.length) {
+    // auch zusammengeschrieben oder stark vertippt: „bouldergramen“ findet „Buldak Ramen“
+    const sq = fold(q).replace(/ /g, ''), max = Math.floor(sq.length / 3);
+    if (sq.length > 5) l = foods.filter(f => !f.db).map(f => {
+      const w = index(f).n.split(' ');
+      return [Math.min(...[1, 2, 3].map(k => dist(sq, w.slice(0, k).join(''), max))), f];
+    }).filter(x => x[0] <= max).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  }
+  return { l, guess: l.length > 0 };
+}
+
 /* ---------- Open Food Facts ---------- */
-async function off(path) {
+async function off(path, host = OFF) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
   try {
-    const q = await fetch(OFF + path, { signal: ac.signal, credentials: 'omit' });
+    const q = await fetch(host + path, { signal: ac.signal, credentials: 'omit' });
     if (q.status === 404) return null;
     if (!q.ok) throw new Error('HTTP ' + q.status);
     return await q.json();
@@ -246,20 +389,40 @@ async function lookup(code) {
   }
   dRender();
 }
-async function searchOff() {
+const offSeen = new Map();
+let offTimes = [], offT;
+async function searchOff(auto) {
+  clearTimeout(offT);
   const q = $('#q').value.trim();
-  if (q.length < 2) { toast('Gib zuerst einen Suchbegriff ein.'); return; }
-  const st = offRes = { q, busy: 1, l: [] }; dRender();
+  if (q.length < 2) { if (!auto) toast('Gib zuerst einen Suchbegriff ein.'); return; }
+  const key = q.toLowerCase();
+  if (offSeen.has(key)) { offRes = offSeen.get(key); if (!sel) dRender(true); return; }
+  // Open Food Facts erlaubt 10 Suchen pro Minute
+  const now = Date.now(); offTimes = offTimes.filter(t => now - t < 60000);
+  if (offTimes.length >= (auto ? 5 : 9)) { if (!auto) toast('Zu viele Suchen auf einmal. Warte kurz und probier es nochmal.'); return; }
+  offTimes.push(now);
+  const st = offRes = { q, busy: 1, l: [] };
+  if (!sel) dRender(true);
+  const e = encodeURIComponent(q);
   try {
-    const j = await off(`/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&sort_by=unique_scans_n&fields=${OFF_FIELDS}`);
-    st.l = ((j && j.products) || []).map(p => fromOff(p)).filter(f => f.n && f.k != null && f.bc);
-  } catch (e) { st.err = 1; }
+    let list;
+    try {
+      const j = await off(`/cgi/search.pl?search_terms=${e}&search_simple=1&action=process&json=1&page_size=24&sort_by=unique_scans_n&fields=${OFF_FIELDS}`);
+      list = (j && j.products) || [];
+    } catch (x) {
+      // Hauptserver überlastet: zweiter Suchdienst von Open Food Facts
+      const j = await off(`/search?q=${e}&langs=de,en&page_size=24&fields=${OFF_FIELDS}`, OFF_SEARCH);
+      list = (j && j.hits) || [];
+    }
+    st.l = list.map(p => fromOff(p)).filter(f => f.n && f.k != null && f.bc);
+    offSeen.set(key, st);
+  } catch (x) { st.err = 1; }
   st.busy = 0;
-  if (offRes === st && !sel) dRender();
+  if (offRes === st && !sel && dlg.open) dRender(true);
 }
 
 /* ---------- Scanner ---------- */
-let zx = null, stream = null, scanRun = 0;
+let zx = null, stream = null, streamT, scanRun = 0;
 function loadZx() {
   return zx || (zx = new Promise((ok, no) => {
     const s = document.createElement('script');
@@ -278,13 +441,28 @@ async function read(img) {
   const h = l.find(x => x.isValid !== false && /^\d{8,14}$/.test(x.text));
   return h ? h.text : null;
 }
-function stopScan() { scanRun++; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+function freeCam() { clearTimeout(streamT); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+// iOS fragt bei jedem neuen Kamerazugriff nach. Deshalb bleibt die Kamera nach einem Scan noch 3 Minuten bereit,
+// solange die App offen ist, und der nächste Scan startet ohne Nachfrage.
+function stopScan() {
+  scanRun++;
+  const v = $('#video'); if (v) v.srcObject = null;
+  if (!stream) return;
+  const t = stream.getVideoTracks()[0];
+  if (t.getCapabilities && t.getCapabilities().torch) t.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+  t.enabled = false;
+  clearTimeout(streamT); streamT = setTimeout(freeCam, 180000);
+}
 async function startScan() {
   stopScan();
   sel = { mode: 'scan' }; dRender();
   const run = scanRun, v = $('#video'), fail = m => { $('.cam').hidden = true; $('#scmsg').textContent = m; $('#scmsg').className = 'err'; };
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail('Dieser Browser gibt die Kamera nicht frei. Nimm ein Foto vom Barcode oder tipp die Nummer ein.');
-  try {
+  clearTimeout(streamT);
+  const old = stream && stream.getVideoTracks()[0];
+  if (old && old.readyState === 'live' && !old.muted) old.enabled = true;
+  else try {
+    freeCam();
     const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
     if (run !== scanRun) { s.getTracks().forEach(t => t.stop()); return; }
     stream = s;
@@ -336,17 +514,20 @@ $('#photo').addEventListener('change', async ev => {
 const dlg = $('#dlg');
 function openAdd(m) { meal = m; sel = null; editing = null; offRes = null; tab = 'alle'; $('#q').value = ''; dRender(); dlg.showModal(); $('#dbody').focus({ preventScroll: true }); dlg.scrollTop = 0; }
 function list() {
-  const q = $('#q').value.trim().toLowerCase();
-  let l = tab === 'meine' ? Object.values(S.foods) : tab === 'zuletzt' ? S.recent.map(id => allFoods().find(f => f.id === id)).filter(Boolean) : allFoods();
-  if (q) l = l.filter(f => f.n.toLowerCase().includes(q) || (f.bc && bare(q) && f.bc.includes(bare(q))));
-  return l.slice(0, 80);
+  const q = $('#q').value.trim();
+  const mine = Object.values(S.foods);
+  let l = tab === 'meine' ? mine : tab === 'zuletzt' ? S.recent.map(id => allFoods().find(f => f.id === id)).filter(Boolean) : q ? allFoods() : [...mine, ...BASE];
+  if (!q) return { l };
+  if (bare(q).length > 3 && /^\d+$/.test(q)) return { l: l.filter(f => f.bc && f.bc.includes(bare(q))) };
+  const o = find(q, l);
+  return { l: o.l.slice(0, 40), guess: o.guess };
 }
-const src = f => (f.base ? 'Richtwert' : f.off ? 'Open Food Facts' : 'Eigenes');
+const src = f => (f.src ? f.src : f.base ? 'Richtwert' : f.off ? 'Open Food Facts' : 'Eigenes');
 const row = (f, a) => `<button class="it" ${a}><span>${esc(f.n)}<small>${src(f)}${f.pl ? ' · ' + esc(f.pl) : ''}</small></span><span class="mut">${r(f.k)} kcal/100 ${f.u || 'g'}</span></button>`;
 const fld = (id, l, v, x = '') => `<div class="${x}"><label for="${id}">${l}</label><input id="${id}" ${id === 'nn' || id === 'xn' ? 'autocomplete="off"' : `inputmode="${id === 'nbc' ? 'numeric' : 'decimal'}"`} value="${esc(v ?? '')}"></div>`;
-function dRender() {
+function dRender(keep) {
   const b = $('#dbody'), m = sel && sel.mode;
-  dlg.scrollTop = 0;
+  if (!keep) dlg.scrollTop = 0;
   $('.dh').classList.toggle('edit', !!editing);
   $('#q').hidden = $('#scan').hidden = !!editing;
   $('#close').style.marginLeft = editing ? 'auto' : '';
@@ -368,20 +549,21 @@ function dRender() {
   } else if (sel) {
     const f = sel, u = f.u || 'g';
     b.innerHTML = `<h2>${esc(f.n)}</h2><p class="mut">pro 100 ${u}: ${r(f.k)} kcal · ${de(f.p)} E · ${de(f.c)} KH · ${de(f.f)} F${editing ? '' : ' · ' + src(f)}</p>
-    ${f.miss && f.miss.length ? `<p class="err">In der Datenbank fehlt: ${esc(f.miss.join(', '))}. Zählt als 0, bis du es unter „Werte ändern“ ergänzt.</p>` : ''}
+    ${f.miss && f.miss.length ? `<p class="err">In der Datenbank fehlt: ${esc(f.miss.join(', '))}. Zählt als 0${f.db ? '' : ', bis du es unter „Werte ändern“ ergänzt'}.</p>` : ''}
     <label for="gr">Menge in ${u}</label><input id="gr" inputmode="decimal" enterkeyhint="done" value="${de(editing ? editing.g : f.pg || 100)}">
     ${editing ? '' : `<div class="qb">${f.pl ? `<button data-g="${f.pg}">${esc(f.pl)} (${de(f.pg)} ${u})</button><button data-g="${f.pg * 2}">Doppelt</button>` : ''}<button data-g="100">100 ${u}</button></div>`}
     <div class="pv" id="pv"></div>
-    <div class="qb"><button class="pri" id="addgo">${editing ? 'Menge speichern' : 'Hinzufügen'}</button><button id="back">${editing ? 'Abbrechen' : 'Zurück'}</button>${editing || f.base ? '' : `<button id="fedit">Werte ändern</button>${S.foods[f.id] ? '<button id="fdel">Löschen</button>' : ''}`}</div>`;
+    <div class="qb"><button class="pri" id="addgo">${editing ? 'Menge speichern' : 'Hinzufügen'}</button><button id="back">${editing ? 'Abbrechen' : 'Zurück'}</button>${editing || f.base || f.db ? '' : `<button id="fedit">Werte ändern</button>${S.foods[f.id] ? '<button id="fdel">Löschen</button>' : ''}`}</div>`;
     pv();
   } else {
-    const l = list(), q = $('#q').value.trim(), o = offRes && offRes.q === q ? offRes : null;
+    const { l, guess } = list(), q = $('#q').value.trim(), o = offRes && offRes.q === q ? offRes : null;
+    const on = q.length < 2 || /^\d+$/.test(q) ? '' : !o ? `<button class="off" id="offgo">„${esc(q)}“ in der Produktdatenbank suchen</button>`
+      : o.busy ? `<p class="mut">Suche in der Produktdatenbank …</p>`
+      : o.err ? `<p class="err">Die Produktdatenbank ist gerade nicht erreichbar. Scannen geht oft trotzdem.</p><button class="off" id="offgo">Nochmal versuchen</button>`
+      : `<h2 class="sub">Aus der Produktdatenbank</h2>` + (o.l.length ? o.l.map((f, i) => row(f, `data-o="${i}"`)).join('') : '<p class="mut">Keine Treffer. Scann das Produkt oder leg es mit „+ Eigenes“ an.</p>');
     b.innerHTML = `<div class="tabs">${[['alle', 'Alle'], ['zuletzt', 'Zuletzt'], ['meine', 'Meine']].map(t => `<button data-tab="${t[0]}" aria-pressed="${tab === t[0]}">${t[1]}</button>`).join('')}<button data-mode="neu">+ Eigenes</button><button data-mode="schnell">Schnell</button></div>` +
-      (l.length ? l.map(f => row(f, `data-f="${esc(f.id)}"`)).join('') : `<p class="mut">${q ? 'Nichts in deiner Liste gefunden.' : tab === 'meine' ? 'Gescannte und eigene Produkte landen hier.' : 'Hier stehen deine letzten Lebensmittel.'}</p>`) +
-      (q.length < 2 ? '' : !o ? `<button class="off" id="offgo">„${esc(q)}“ in der Produktdatenbank suchen</button>`
-        : o.busy ? `<p class="mut">Suche in der Produktdatenbank …</p>`
-        : o.err ? `<p class="err">Die Suche ist gerade nicht erreichbar.</p><button class="off" id="offgo">Nochmal versuchen</button>`
-        : `<h2 style="margin-top:20px">Aus der Produktdatenbank</h2>` + (o.l.length ? o.l.map((f, i) => row(f, `data-o="${i}"`)).join('') : '<p class="mut">Keine Treffer. Leg es mit „+ Eigenes“ an.</p>'));
+      (guess ? `<p class="mut">Nichts genau so gefunden. Meinst du:</p>` : '') +
+      (l.length ? l.map(f => row(f, `data-f="${esc(f.id)}"`)).join('') : `<p class="mut">${q ? 'Nichts in der eingebauten Liste gefunden.' : tab === 'meine' ? 'Gescannte und eigene Produkte landen hier.' : 'Hier stehen deine letzten Lebensmittel.'}</p>`) + on;
   }
 }
 function pv() {
@@ -448,7 +630,13 @@ $('#dbody').addEventListener('keydown', ev => {
   if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
   if (ev.target.id === 'gr') addGo(); else if (ev.target.id === 'code') codeGo();
 });
-$('#q').addEventListener('input', () => { stopScan(); sel = null; dRender(); });
+$('#q').addEventListener('input', () => {
+  stopScan(); sel = null; dRender();
+  clearTimeout(offT);
+  const q = $('#q').value.trim();
+  // wenn die eingebaute Liste wenig hergibt, nach einer Tipppause einmal online suchen
+  if (q.length > 3 && !/^\d+$/.test(q) && tab === 'alle') offT = setTimeout(() => { if (!sel && dlg.open && $('#q').value.trim() === q) { const o = list(); if (o.guess || o.l.length < 5) searchOff(true); } }, 1200);
+});
 $('#q').addEventListener('keydown', ev => {
   if (ev.key !== 'Enter') return;
   const q = ev.target.value.trim(); ev.target.blur();
@@ -457,7 +645,7 @@ $('#q').addEventListener('keydown', ev => {
 $('#scan').addEventListener('click', startScan);
 $('#close').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
-dlg.addEventListener('close', () => { stopScan(); sel = null; editing = null; $('#dbody').innerHTML = ''; document.body.append($('#toast')); });
+dlg.addEventListener('close', () => { stopScan(); clearTimeout(offT); sel = null; editing = null; $('#dbody').innerHTML = ''; document.body.append($('#toast')); });
 
 /* ---------- Seite ---------- */
 $('#meals').addEventListener('click', ev => {
@@ -526,7 +714,7 @@ $('#bfile').addEventListener('change', async ev => {
 /* ---------- Start ---------- */
 new ResizeObserver(drawW).observe($('#wsvg'));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (sel && sel.mode === 'scan') back(); return; }
+  if (document.hidden) { if (sel && sel.mode === 'scan') back(); freeCam(); return; }
   // App lag über Nacht offen: auf den neuen Tag springen
   const t = today();
   if (t !== lastToday) { if (cur === lastToday && !dlg.open) cur = t; lastToday = t; render(); }
@@ -542,4 +730,5 @@ $('#hintx').addEventListener('click', () => { $('#hint').hidden = true; try { lo
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
 renderSet(); render();
+loadDb();
 }

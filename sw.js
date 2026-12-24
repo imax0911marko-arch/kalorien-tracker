@@ -1,12 +1,12 @@
 // Eigene Dateien offline verfügbar machen. Produktabfragen gehen immer direkt ins Netz.
-const C = 'kalorien-v1';
+const C = 'kalorien-v2';
 const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'manifest.webmanifest'];
-const STATIC = ['vendor/zxing-reader.js', 'vendor/zxing_reader.wasm',
+const STATIC = ['data/foods.json', 'vendor/zxing-reader.js', 'vendor/zxing_reader.wasm',
   'fonts/inter-400.woff2', 'fonts/inter-600.woff2', 'fonts/grotesk-600.woff2', 'fonts/grotesk-700.woff2',
   'icons/icon-180.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(C).then(c => c.addAll([...SHELL, ...STATIC])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(C).then(c => c.addAll([...SHELL, ...STATIC].map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -31,7 +31,7 @@ async function shell(req) {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  if (/\/(vendor|fonts|icons)\//.test(u.pathname))
+  if (/\/(vendor|fonts|icons|data)\//.test(u.pathname))
     e.respondWith(caches.match(e.request).then(h => h || fetch(e.request)));
   else e.respondWith(shell(e.request));
 });
