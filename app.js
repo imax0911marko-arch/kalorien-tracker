@@ -125,6 +125,13 @@ const RAW = [
 const DRINKS = /^(Milch|Cola|Red Bull|Orangensaft|Hafermilch|Fanta|Sprite|Eistee|Almdudler|Monster|Kakao|Cappuccino|Kaffee|Wasser|Bier)/;
 const BASE = RAW.map((r, i) => ({ id: 'b' + i, n: r[0], k: r[1], p: r[2], c: r[3], f: r[4], pg: r[5], pl: r[6], u: DRINKS.test(r[0]) ? 'ml' : 'g', a: r[7] || '', x: r.length > 8 ? { su: r[8], sa: r[9], sl: r[10] } : undefined, base: 1 }));
 const SOURCES = ['BLS', 'Schweizer Nährwertdatenbank', 'Angabe der Kette'];
+const ICON = {
+  fr: '<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/>',
+  mi: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  ab: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  sn: '<path d="M12 7c-2-2-7-1.5-7 4 0 4.5 3 9 5 9 1 0 1-.5 2-.5s1 .5 2 .5c2 0 5-4.5 5-9 0-5.5-5-6-7-4zM12 7c0-2 1-4 3-4"/>',
+};
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const EXTRA = [['su', 'Zucker'], ['sa', 'gesättigtes Fett'], ['fi', 'Ballaststoffe'], ['sl', 'Salz']];
 
 const $ = s => document.querySelector(s);
@@ -196,28 +203,37 @@ let toastT;
 function toast(s) { const t = $('#toast'); (dlg.open ? dlg : document.body).append(t); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3500); }
 
 /* ---------- Übersicht ---------- */
+function renderDays() {
+  // Woche von Montag bis Sonntag, der kleine Ring zeigt, wie voll der Tag ist
+  const mon = addD(cur, -((pd(cur).getDay() + 6) % 7));
+  $('#days').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => {
+    const d = addD(mon, i), pct = Math.min(1, tot(d).k / S.set.k), o = pd(d);
+    return `<button data-day="${d}" ${d === cur ? 'aria-current="date"' : ''} class="${d === today() ? 'now' : ''}" aria-label="${o.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })}"><span>${o.toLocaleDateString('de-AT', { weekday: 'short' }).slice(0, 2)}</span><i><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/>${pct ? `<circle class="v" cx="18" cy="18" r="16" stroke-dasharray="${pct * 100.5} 200"/>` : ''}</svg><b>${o.getDate()}</b></i></button>`;
+  }).join('');
+}
 function renderSum() {
   const t = tot(cur), g = S.set, rest = r(g.k) - r(t.k), pct = Math.min(1, t.k / g.k);
-  $('#rg').setAttribute('stroke-dasharray', pct * 326.7 + ' 400');
-  $('#rg').setAttribute('stroke', rest < 0 ? 'var(--over)' : 'var(--blue)');
+  $('#rg').setAttribute('stroke-dasharray', pct * 339.3 + ' 400');
   $('#rg').style.visibility = pct ? '' : 'hidden';
+  $('.ring').classList.toggle('over', rest < 0);
   $('#rest').textContent = Math.abs(rest);
   $('#restl').textContent = rest < 0 ? 'kcal über Ziel' : 'kcal übrig';
-  const m = [['Eiweiß', t.p, g.p, 'var(--blue)'], ['Kohlenhydrate', t.c, cGoal(), 'var(--cb)'], ['Fett', t.f, g.f, 'var(--fb)']];
-  $('#macs').innerHTML = m.map(x => `<div class="mac"><div class="t"><span>${x[0]}</span><span>${r(x[1])} / ${r(x[2])} g</span></div><div class="bar"><i style="width:${Math.min(100, x[1] / (x[2] || 1) * 100)}%;background:${x[3]}"></i></div></div>`).join('');
-  $('#kp').innerHTML = `<div><b>${r(t.k)}</b><span class="mut">gegessen</span></div><div><b>${r(g.k)}</b><span class="mut">Ziel</span></div><div><b>${t.k ? r(t.p * 4 / t.k * 100) : 0} %</b><span class="mut">kcal aus Eiweiß</span></div>`;
+  $('#eaten').textContent = r(t.k);
+  $('#goal').textContent = r(g.k);
+  const m = [['Eiweiß', t.p, g.p, 'p'], ['Kohlenhydrate', t.c, cGoal(), 'c'], ['Fett', t.f, g.f, 'f']];
+  $('#macs').innerHTML = m.map(x => `<div class="mac ${x[3]}"><span>${x[0]}</span><div class="bar"><i style="width:${Math.min(100, x[1] / (x[2] || 1) * 100)}%"></i></div><span><b>${r(x[1])}</b> / ${r(x[2])} g</span></div>`).join('');
   const withX = ents(cur).filter(e => e.x);
   $('#extra').hidden = !withX.length;
-  if (withX.length) $('#extra').textContent = EXTRA.map(([k, n]) => {
+  if (withX.length) $('#extra').innerHTML = `<div class="nut">${EXTRA.map(([k, n]) => {
     const v = withX.filter(e => e.x[k] != null);
-    return v.length ? `${n} ${de(v.reduce((a, e) => a + e.x[k], 0))} g` : '';
-  }).filter(Boolean).join(' · ') + ` (bei ${withX.length} von ${ents(cur).length} Einträgen bekannt)`;
+    return `<div><b>${v.length ? de(v.reduce((a, e) => a + e.x[k], 0)) + ' g' : '–'}</b><span class="mut">${n}</span></div>`;
+  }).join('')}</div>` + (withX.length < ents(cur).length ? `<p class="mut">Bei ${withX.length} von ${ents(cur).length} Einträgen bekannt.</p>` : '');
 }
 function renderMeals() {
   const e = ents(cur);
   $('#meals').innerHTML = MEALS.map(([id, n]) => {
     const l = e.filter(x => x.m === id), k = l.reduce((a, x) => a + x.k, 0);
-    return `<div class="meal"><div class="mh"><h3>${n}</h3><span class="mut">${r(k)} kcal</span><button data-add="${id}" aria-label="${n} hinzufügen">+</button></div>${l.map(x => `<div class="en"><button class="ed" data-edit="${esc(x.id)}">${esc(x.n)}<small>${x.g ? de(x.g) + ' ' + x.u + ' · ' : ''}${r(x.k)} kcal · ${de(x.p)} g Eiweiß</small></button><button class="rm" data-del="${esc(x.id)}" aria-label="${esc(x.n)} löschen">✕</button></div>`).join('')}</div>`;
+    return `<div class="meal"><div class="mh"><span class="ic">${svg(ICON[id])}</span><h3>${n}</h3>${l.length ? `<span class="kc"><b>${r(k)}</b> kcal</span>` : ''}<button data-add="${id}" aria-label="${n} hinzufügen">${svg('<path d="M12 5v14M5 12h14"/>')}</button></div>${l.map(x => `<div class="en"><button class="ed" data-edit="${esc(x.id)}">${esc(x.n)}<small>${x.g ? de(x.g) + ' ' + x.u + ' · ' : ''}${de(x.p)} g Eiweiß</small></button><span class="k">${r(x.k)}</span><button class="rm" data-del="${esc(x.id)}" aria-label="${esc(x.n)} löschen">✕</button></div>`).join('')}</div>`;
   }).join('');
   $('#copy').hidden = e.length > 0 || !ents(addD(cur, -1)).length;
   $('#copy').textContent = cur === today() ? 'Gestern übernehmen' : 'Vortag übernehmen';
@@ -229,9 +245,9 @@ function renderWeek() {
   for (let i = 6; i >= 0; i--) {
     const d = addD(cur, -i), t = tot(d);
     if (ents(d).length) { sk += t.k; sp += t.p; n++; if (Math.abs(t.k - g) <= 150) inr++; }
-    rows.push(`<div class="wk"><span>${pd(d).toLocaleDateString('de-AT', { weekday: 'short' })}</span><div class="bar"><i style="width:${Math.min(100, t.k / mx * 100)}%;background:${t.k > g + 150 ? 'var(--over)' : 'var(--blue)'}"></i><span class="gl" style="left:${g / mx * 100}%"></span></div><span class="num">${r(t.k)}</span></div>`);
+    rows.push(`<button data-day="${d}" class="col${t.k > g + 150 ? ' over' : ''}${d === cur ? ' on' : ''}"><span class="num">${t.k ? r(t.k) : ''}</span><i style="height:${Math.min(100, t.k / mx * 100)}%"></i><span>${pd(d).toLocaleDateString('de-AT', { weekday: 'short' }).slice(0, 2)}</span></button>`);
   }
-  $('#week').innerHTML = rows.join('');
+  $('#week').innerHTML = `<div class="plot"><em style="bottom:${100 / 1.4}%"><span>Ziel</span></em></div>` + rows.join('');
   const diff = r(g * n - sk);
   $('#wcards').innerHTML = `<div><b>${n ? r(sk / n) : '–'}</b><span class="mut">Ø kcal pro Tag</span></div><div><b>${n ? r(sp / n) + ' g' : '–'}</b><span class="mut">Ø Eiweiß</span></div><div><b>${n ? Math.abs(diff) : '–'}</b><span class="mut">kcal ${diff < 0 ? 'über' : 'unter'} dem Ziel gesamt</span></div><div><b>${inr} / 7</b><span class="mut">Tage im Ziel (±150)</span></div>`;
 }
@@ -249,7 +265,7 @@ function drawW() {
   const X = d => 40 + (pd(d) - t0) / (t1 - t0) * (W - 50), Y = v => 10 + (hi - v) / (hi - lo) * (H - 34);
   svg.innerHTML = `<text x="0" y="${Y(hi - 0.5) + 4}" font-size="12" fill="var(--mut)">${de(hi - 0.5)}</text>` + (hi - lo > 1.3 ? `<text x="0" y="${Y(lo + 0.5) + 4}" font-size="12" fill="var(--mut)">${de(lo + 0.5)}</text>` : '') +
     l.map(w => `<circle cx="${X(w.d)}" cy="${Y(w.kg)}" r="3" fill="var(--mut)" opacity=".6"/>`).join('') +
-    `<polyline fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" points="${l.map((w, i) => X(w.d) + ',' + Y(a[i])).join(' ')}"/><text x="${W - 10}" y="${H - 4}" text-anchor="end" font-size="12" fill="var(--blue)">Linie = 7-Tage-Schnitt</text>`;
+    `<path fill="var(--blue)" opacity=".1" d="M${X(l[0].d)},${H - 24}L${l.map((w, i) => X(w.d) + ',' + Y(a[i])).join('L')}L${X(l[l.length - 1].d)},${H - 24}Z"/><polyline fill="none" stroke-linecap="round" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" points="${l.map((w, i) => X(w.d) + ',' + Y(a[i])).join(' ')}"/><text x="${W - 10}" y="${H - 4}" text-anchor="end" font-size="12" fill="var(--blue)">Linie = 7-Tage-Schnitt</text>`;
 }
 function renderW() {
   const l = wlist(), cw = S.weights[cur], sg = x => (r1(x) > 0 ? '+' : '') + de(x) + ' kg';
@@ -267,7 +283,7 @@ function renderSet() {
   $('#sk').value = S.set.k; $('#sp').value = S.set.p; $('#sf').value = S.set.f; $('#sg').value = S.set.goal;
   $('#blast').textContent = S.backup ? 'Letzte Sicherung: ' + pd(S.backup).toLocaleDateString('de-AT') : 'Noch keine Sicherung gemacht.';
 }
-function render() { $('#dlabel').textContent = label(cur); renderSum(); renderMeals(); renderWeek(); renderW(); }
+function render() { $('#dlabel').textContent = label(cur); $('#back0').hidden = cur === today(); renderDays(); renderSum(); renderMeals(); renderWeek(); renderW(); }
 
 /* ---------- Eingebaute Datenbank und Suche ---------- */
 async function loadDb() {
@@ -528,7 +544,6 @@ const fld = (id, l, v, x = '') => `<div class="${x}"><label for="${id}">${l}</la
 function dRender(keep) {
   const b = $('#dbody'), m = sel && sel.mode;
   if (!keep) dlg.scrollTop = 0;
-  $('.dh').classList.toggle('edit', !!editing);
   $('#q').hidden = $('#scan').hidden = !!editing;
   $('#close').style.marginLeft = editing ? 'auto' : '';
   if (m === 'scan') {
@@ -550,10 +565,11 @@ function dRender(keep) {
     const f = sel, u = f.u || 'g';
     b.innerHTML = `<h2>${esc(f.n)}</h2><p class="mut">pro 100 ${u}: ${r(f.k)} kcal · ${de(f.p)} E · ${de(f.c)} KH · ${de(f.f)} F${editing ? '' : ' · ' + src(f)}</p>
     ${f.miss && f.miss.length ? `<p class="err">In der Datenbank fehlt: ${esc(f.miss.join(', '))}. Zählt als 0${f.db ? '' : ', bis du es unter „Werte ändern“ ergänzt'}.</p>` : ''}
-    <label for="gr">Menge in ${u}</label><input id="gr" inputmode="decimal" enterkeyhint="done" value="${de(editing ? editing.g : f.pg || 100)}">
-    ${editing ? '' : `<div class="qb">${f.pl ? `<button data-g="${f.pg}">${esc(f.pl)} (${de(f.pg)} ${u})</button><button data-g="${f.pg * 2}">Doppelt</button>` : ''}<button data-g="100">100 ${u}</button></div>`}
     <div class="pv" id="pv"></div>
-    <div class="qb"><button class="pri" id="addgo">${editing ? 'Menge speichern' : 'Hinzufügen'}</button><button id="back">${editing ? 'Abbrechen' : 'Zurück'}</button>${editing || f.base || f.db ? '' : `<button id="fedit">Werte ändern</button>${S.foods[f.id] ? '<button id="fdel">Löschen</button>' : ''}`}</div>`;
+    <label for="gr">Menge in ${u}</label><div class="step"><button data-step="-1" aria-label="Weniger">−</button><input id="gr" inputmode="decimal" enterkeyhint="done" value="${de(editing ? editing.g : f.pg || 100)}"><button data-step="1" aria-label="Mehr">+</button></div>
+    ${editing ? '' : `<div class="qb">${f.pl ? `<button data-g="${f.pg}">${esc(f.pl)} (${de(f.pg)} ${u})</button><button data-g="${f.pg * 2}">Doppelt</button>` : ''}<button data-g="100">100 ${u}</button></div>
+    <div class="seg" role="group" aria-label="Mahlzeit">${MEALS.map(x => `<button data-meal="${x[0]}" aria-pressed="${x[0] === meal}">${x[1].replace('essen', '')}</button>`).join('')}</div>`}
+    <button class="pri big" id="addgo">${editing ? 'Menge speichern' : 'Hinzufügen'}</button><div class="qb"><button id="back">${editing ? 'Abbrechen' : 'Zurück'}</button>${editing || f.base || f.db ? '' : `<button id="fedit">Werte ändern</button>${S.foods[f.id] ? '<button id="fdel">Löschen</button>' : ''}`}</div>`;
     pv();
   } else {
     const { l, guess } = list(), q = $('#q').value.trim(), o = offRes && offRes.q === q ? offRes : null;
@@ -568,7 +584,7 @@ function dRender(keep) {
 }
 function pv() {
   const m = (num($('#gr').value) || 0) / 100, f = sel;
-  $('#pv').innerHTML = `<div><b>${r(f.k * m)}</b>kcal</div><div><b>${de(f.p * m)}</b>Eiweiß</div><div><b>${de(f.c * m)}</b>KH</div><div><b>${de(f.f * m)}</b>Fett</div>`;
+  $('#pv').innerHTML = `<div class="kc"><b>${r(f.k * m)}</b><span>kcal</span></div><div class="p"><b>${de(f.p * m)}</b><span>Eiweiß</span></div><div class="c"><b>${de(f.c * m)}</b><span>KH</span></div><div class="f"><b>${de(f.f * m)}</b><span>Fett</span></div>`;
 }
 const scaleX = (x, m) => { if (!x) return undefined; const o = {}; for (const k in x) o[k] = x[k] * m; return o; };
 function addEntry(o) { setE(cur, [...ents(cur), { id: uid(), m: meal, ...o }]); render(); }
@@ -598,6 +614,8 @@ $('#dbody').addEventListener('click', ev => {
   else if (t.dataset.f) { sel = allFoods().find(f => f.id === t.dataset.f); dRender(); }
   else if (t.dataset.o) { const f = offRes.l[+t.dataset.o]; sel = S.foods[f.id] || f; dRender(); }
   else if (t.dataset.g) { $('#gr').value = de(+t.dataset.g); pv(); }
+  else if (t.dataset.meal) { meal = t.dataset.meal; document.querySelectorAll('[data-meal]').forEach(b => b.setAttribute('aria-pressed', b === t)); }
+  else if (t.dataset.step) { const v = num($('#gr').value) || 0, w = v >= 100 ? 10 : 5; $('#gr').value = de(Math.max(0, v + w * t.dataset.step)); pv(); }
   else if (t.id === 'back') back();
   else if (t.id === 'offgo') searchOff();
   else if (t.id === 'foto') $('#photo').click();
@@ -662,9 +680,14 @@ $('#meals').addEventListener('click', ev => {
   }
 });
 $('#copy').addEventListener('click', () => { setE(cur, ents(addD(cur, -1)).map(x => ({ ...x, id: uid() }))); render(); });
-$('#prev').addEventListener('click', () => { cur = addD(cur, -1); render(); });
-$('#next').addEventListener('click', () => { cur = addD(cur, 1); render(); });
-$('#dlabel').addEventListener('click', () => { cur = today(); render(); });
+// Knöpfe unten: Mahlzeit nach Uhrzeit vorschlagen, im Produktfenster änderbar
+const mealNow = () => { const h = new Date().getHours(); return h >= 4 && h < 11 ? 'fr' : h >= 11 && h < 15 ? 'mi' : h >= 17 && h < 22 ? 'ab' : 'sn'; };
+$('#fscan').addEventListener('click', () => { openAdd(mealNow()); startScan(); });
+$('#fadd').addEventListener('click', () => openAdd(mealNow()));
+for (const id of ['#days', '#week']) $(id).addEventListener('click', ev => { const t = ev.target.closest('[data-day]'); if (t) { cur = t.dataset.day; render(); } });
+$('#prev').addEventListener('click', () => { cur = addD(cur, -7); render(); });
+$('#next').addEventListener('click', () => { cur = addD(cur, 7); render(); });
+$('#back0').addEventListener('click', () => { cur = today(); render(); });
 $('#wsave').addEventListener('click', () => {
   const s = $('#wkg').value.trim(), kg = num(s);
   if (!s && S.weights[cur]) { delete S.weights[cur]; save(); renderW(); toast('Gewicht gelöscht.'); return; }

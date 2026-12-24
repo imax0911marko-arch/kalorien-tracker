@@ -18,28 +18,25 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="strip"><div>
-<h1>Kalorien</h1>
-<button id="prev" aria-label="Vorheriger Tag">‹</button>
-<button id="dlabel" aria-label="Zu heute springen">Heute</button>
-<button id="next" aria-label="Nächster Tag">›</button>
-</div></header>
+<header class="hero">
+<div class="top"><h1 id="dlabel">Heute</h1><button id="back0" hidden>Zu heute</button><button id="prev" aria-label="Eine Woche zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button id="next" aria-label="Eine Woche vor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
+<div id="days"></div>
+<div class="sum"><div class="side"><b id="eaten"></b><span>gegessen</span></div>
+<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle id="rg" cx="60" cy="60" r="54" stroke-dasharray="0 400"/></svg><div class="c"><b id="rest"></b><span id="restl">kcal übrig</span></div></div>
+<div class="side"><b id="goal"></b><span>Ziel</span></div></div>
+<div id="macs"></div>
+</header>
 <main>
 <div id="hint" class="hint" hidden><div><b>Zuerst auf den Home-Bildschirm legen</b><span id="hinttxt"></span></div><button id="hintx" aria-label="Hinweis schließen">✕</button></div>
-<section id="sum">
-<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--pale)" stroke-width="12"/><circle id="rg" cx="60" cy="60" r="52" fill="none" stroke="var(--blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 400"/></svg>
-<div class="c"><span class="num" id="rest"></span><span class="mut" id="restl">kcal übrig</span></div></div>
-<div><div id="macs"></div><div class="kpis" id="kp"></div></div>
-<p class="mut" id="extra" hidden></p>
-</section>
-<section><h2>Tagebuch</h2><div id="meals"></div>
-<button id="copy">Gestern übernehmen</button></section>
-<section><h2 id="wkh">Letzte 7 Tage</h2><div id="week"></div><div class="cards" id="wcards"></div></section>
-<section><h2>Gewicht</h2>
+<section class="card" id="extra" hidden></section>
+<section><div id="meals"></div>
+<button id="copy" class="big">Gestern übernehmen</button></section>
+<section class="card"><h2 id="wkh">Letzte 7 Tage</h2><div id="week"></div><div class="cards" id="wcards"></div></section>
+<section class="card"><h2>Gewicht</h2>
 <div class="wrow"><input id="wkg" type="text" inputmode="decimal" aria-label="Gewicht in kg" placeholder="Gewicht in kg (morgens)"><button class="pri" id="wsave">Speichern</button></div>
 <svg id="wsvg" role="img" aria-label="Gewichtsverlauf"></svg>
 <div class="cards" id="wst"></div></section>
-<section><details><summary>Ziele einstellen</summary>
+<section class="card"><details><summary>Ziele einstellen</summary>
 <div class="grid2">
 <div><label for="sk">Kalorien (kcal)</label><input id="sk" type="text" inputmode="decimal"></div>
 <div><label for="sp">Eiweiß (g)</label><input id="sp" type="text" inputmode="decimal"></div>
@@ -55,9 +52,10 @@
 <p class="mut" id="blast"></p>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
 </details>
-<p class="mut">Produktdaten: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>). Eingebaute Lebensmittel: Max Rubner-Institut (2025), <a href="https://doi.org/10.25826/Data20251217-134202-0" target="_blank" rel="noopener">Bundeslebensmittelschlüssel 4.0</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, gekürzt und gerundet), Gerichte aus der <a href="https://naehrwertdaten.ch" target="_blank" rel="noopener">Schweizer Nährwertdatenbank</a> des BLV, McDonald’s und Burger King nach deren Angaben für Deutschland.</p>
 </section>
+<p class="mut foot">Produktdaten: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>). Eingebaute Lebensmittel: Max Rubner-Institut (2025), <a href="https://doi.org/10.25826/Data20251217-134202-0" target="_blank" rel="noopener">Bundeslebensmittelschlüssel 4.0</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, gekürzt und gerundet), Gerichte aus der <a href="https://naehrwertdaten.ch" target="_blank" rel="noopener">Schweizer Nährwertdatenbank</a> des BLV, McDonald’s und Burger King nach deren Angaben für Deutschland.</p>
 </main>
+<nav class="dock"><button id="fscan" class="pri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg>Scannen</button><button id="fadd"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>Suchen</button></nav>
 
 <dialog id="dlg" aria-label="Lebensmittel eintragen">
 <div class="dh"><input id="q" type="search" placeholder="Lebensmittel suchen" aria-label="Lebensmittel suchen" autocomplete="off" enterkeyhint="search"><button id="scan" class="pri">Scannen</button><button id="close" aria-label="Schließen">✕</button></div>
