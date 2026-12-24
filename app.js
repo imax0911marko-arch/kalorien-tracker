@@ -132,7 +132,19 @@ const ICON = {
   sn: '<path d="M12 7c-2-2-7-1.5-7 4 0 4.5 3 9 5 9 1 0 1-.5 2-.5s1 .5 2 .5c2 0 5-4.5 5-9 0-5.5-5-6-7-4zM12 7c0-2 1-4 3-4"/>',
 };
 const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const EXTRA = [['su', 'Zucker'], ['sa', 'gesättigtes Fett'], ['fi', 'Ballaststoffe'], ['sl', 'Salz']];
+// Schlüssel, Name, Einheit, Tageswert (EU-Referenzmengen für Erwachsene, Ballaststoffe nach DGE), Art: 1 = mindestens, -1 = höchstens
+const FINE = [['mo', 'Einfach ungesättigt', 'g'], ['po', 'Mehrfach ungesättigt', 'g'],
+  ['K', 'Kalium', 'mg', 2000, 1], ['Ca', 'Calcium', 'mg', 800, 1], ['Mg', 'Magnesium', 'mg', 375, 1], ['Fe', 'Eisen', 'mg', 14, 1], ['Zn', 'Zink', 'mg', 10, 1], ['I', 'Jod', 'µg', 150, 1],
+  ['vA', 'Vitamin A', 'µg', 800, 1], ['v6', 'Vitamin B6', 'mg', 1.4, 1], ['v12', 'Vitamin B12', 'µg', 2.5, 1], ['vC', 'Vitamin C', 'mg', 80, 1], ['vD', 'Vitamin D', 'µg', 5, 1], ['vE', 'Vitamin E', 'mg', 12, 1], ['fo', 'Folsäure', 'µg', 200, 1]];
+const EXTRA = [['su', 'Zucker', 'g', 90, -1], ['sa', 'Gesättigtes Fett', 'g', 20, -1], ['fi', 'Ballaststoffe', 'g', 30, 1], ['sl', 'Salz', 'g', 6, -1], ...FINE];
+const NUT = Object.fromEntries(EXTRA.map(e => [e[0], e]));
+const GROUPS = [['Genauere Makros', ['su', 'sa', 'mo', 'po', 'fi', 'sl']], ['Mineralstoffe', ['K', 'Ca', 'Mg', 'Fe', 'Zn', 'I']], ['Vitamine', ['vA', 'v6', 'v12', 'vC', 'vD', 'vE', 'fo']]];
+// Eintrag der eingebauten Alltagsliste -> passender Eintrag im Bundeslebensmittelschlüssel, für Vitamine und Mineralstoffe
+const LIKE = { 'Hühnerbrust (roh)': 'V4A6100', 'Putenbrust (roh)': 'V486100', 'Rindfaschiertes 20 %': 'U010100', 'Lachs': 'T410100', 'Thunfisch (Dose, Wasser)': 'T121902', 'Ei': 'E111100', 'Eiklar': 'E113100',
+  'Skyr natur': 'M710100', 'Magertopfen': 'M713100', 'Joghurt 3,6 %': 'M141300', 'Milch 3,5 %': 'M111300', 'Gouda': 'M402600', 'Mozzarella': 'M032100', 'Schinken': 'W424000', 'Haferflocken': 'C133000',
+  'Reis (roh)': 'C352000', 'Nudeln (roh)': 'E401000', 'Nudeln (gekocht)': 'E401032', 'Kartoffeln': 'K110132', 'Semmel': 'B511000', 'Banane': 'F503100', 'Apfel': 'F110100', 'Beeren (TK)': 'F092100',
+  'Gurke': 'G520100', 'Tomate': 'G561100', 'Avocado': 'F502100', 'Olivenöl': 'Q120000', 'Butter': 'Q611000', 'Erdnussbutter': 'H880200', 'Schnitzel paniert': 'Y332132', 'Pommes': 'K130592', 'Pizza Margherita': 'X912033',
+  'Orangensaft': 'F603600', 'Cottage Cheese': 'M711300', 'Hafermilch': 'C660000', 'Salami': 'W140000', 'Frankfurter': 'W213000', 'Nutella': 'S145000', 'Kaffee schwarz': 'N410100', 'Cappuccino': 'N414000', 'Bier': 'P161000' };
 
 const $ = s => document.querySelector(s);
 const r = Math.round, r1 = x => Math.round(x * 10) / 10;
@@ -212,23 +224,54 @@ function renderDays() {
   }).join('');
 }
 function renderSum() {
-  const t = tot(cur), g = S.set, rest = r(g.k) - r(t.k), pct = Math.min(1, t.k / g.k);
-  $('#rg').setAttribute('stroke-dasharray', pct * 339.3 + ' 400');
-  $('#rg').style.visibility = pct ? '' : 'hidden';
+  const t = tot(cur), g = S.set, rest = r(g.k) - r(t.k);
+  const m = [['Eiweiß', t.p, g.p, 'p'], ['Kohlenh.', t.c, cGoal(), 'c'], ['Fett', t.f, g.f, 'f']];
+  [t.k / g.k, ...m.map(x => x[1] / (x[2] || 1))].forEach((q, i) => {
+    const c = $('#rg' + i), len = 2 * Math.PI * c.r.baseVal.value;
+    c.style.strokeDasharray = `${Math.min(1, q) * len} 999`;
+    c.style.opacity = q > 0 ? 1 : 0;
+  });
   $('.ring').classList.toggle('over', rest < 0);
+  $('.leg').classList.toggle('over', rest < 0);
   $('#rest').textContent = Math.abs(rest);
-  $('#restl').textContent = rest < 0 ? 'kcal über Ziel' : 'kcal übrig';
-  $('#eaten').textContent = r(t.k);
-  $('#goal').textContent = r(g.k);
-  const m = [['Eiweiß', t.p, g.p, 'p'], ['Kohlenhydrate', t.c, cGoal(), 'c'], ['Fett', t.f, g.f, 'f']];
-  $('#macs').innerHTML = m.map(x => `<div class="mac ${x[3]}"><span>${x[0]}</span><div class="bar"><i style="width:${Math.min(100, x[1] / (x[2] || 1) * 100)}%"></i></div><span><b>${r(x[1])}</b> / ${r(x[2])} g</span></div>`).join('');
-  const withX = ents(cur).filter(e => e.x);
-  $('#extra').hidden = !withX.length;
-  if (withX.length) $('#extra').innerHTML = `<div class="nut">${EXTRA.map(([k, n]) => {
-    const v = withX.filter(e => e.x[k] != null);
-    return `<div><b>${v.length ? de(v.reduce((a, e) => a + e.x[k], 0)) + ' g' : '–'}</b><span class="mut">${n}</span></div>`;
-  }).join('')}</div>` + (withX.length < ents(cur).length ? `<p class="mut">Bei ${withX.length} von ${ents(cur).length} Einträgen bekannt.</p>` : '');
+  $('#restl').textContent = `kcal ${rest < 0 ? 'über' : 'übrig von'} ${r(g.k)}`;
+  $('#macs').innerHTML = m.map(x => `<div class="mac ${x[3]}"><i></i><span>${x[0]}</span><span><b>${r(x[1])}</b> / ${r(x[2])} g</span></div>`).join('');
 }
+
+/* ---------- Reiter Nährwerte ---------- */
+let view = 'tag', span = 1;
+// Ältere Einträge ohne genaue Werte über den Namen aus der eingebauten Liste ergänzen
+const fineOf = e => {
+  if (e.x && Object.keys(e.x).length > 4) return e.x;
+  const f = e.g && [...BASE, ...DB].find(b => b.n === e.n);
+  return f && f.x ? { ...scaleX(f.x, e.g / 100), ...e.x } : e.x || {};
+};
+const amount = (v, u) => (v >= 100 ? String(r(v)) : v >= 1 || !v ? de(v) : String(Math.round(v * 100) / 100).replace('.', ',')) + ' ' + u;
+let open = null;
+function renderNut() {
+  if (view !== 'nut') return;
+  const days = Array.from({ length: span }, (_, i) => addD(cur, -i)).filter(d => ents(d).length), n = days.length || 1;
+  const list = days.flatMap(ents).map(e => ({ e, x: fineOf(e) }));
+  const t = list.reduce((a, { e }) => ({ k: a.k + e.k, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f }), { k: 0, p: 0, c: 0, f: 0 });
+  const parts = [['p', 'Eiweiß', t.p, 4, S.set.p], ['c', 'Kohlenhydrate', t.c, 4, cGoal()], ['f', 'Fett', t.f, 9, S.set.f]], sum = parts.reduce((a, x) => a + x[2] * x[3], 0) || 1;
+  document.querySelectorAll('[data-span]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.span === span));
+  $('#split').innerHTML = `<div class="stack">${parts.map(x => (x[2] ? `<i class="${x[0]}" style="flex:${x[2] * x[3]}"></i>` : '')).join('')}</div>` +
+    parts.map(x => `<div class="mac ${x[0]}"><i></i><span>${x[1]}</span><span><b>${r(x[2] / n)}</b> / ${r(x[4])} g · ${t.k ? r(x[2] * x[3] / sum * 100) : 0} %</span></div>`).join('');
+  $('#nuts').innerHTML = !list.length ? '<section class="card"><p class="mut last">Trag zuerst etwas ein, dann siehst du hier Zucker, Ballaststoffe, Vitamine und Mineralstoffe.</p></section>' : GROUPS.map(([title, keys]) => `<section class="card"><h2>${title}</h2>${keys.map(k => {
+    const [, name, u, goal, dir] = NUT[k], known = list.filter(o => o.x[k] != null), v = known.reduce((a, o) => a + o.x[k], 0) / n, q = goal ? v / goal : 0;
+    const top = open === k ? known.map(o => [o.e.n, o.x[k]]).filter(o => o[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
+    return `<button class="nr" data-nut="${k}" aria-expanded="${open === k}"><span>${name}${known.length < list.length ? `<small>${known.length ? `bekannt bei ${known.length} von ${list.length}` : 'keine Angaben'}</small>` : ''}</span><span class="val"><b>${known.length ? amount(v, u) : '–'}</b>${goal ? `<small>${dir < 0 ? 'höchstens' : 'Ziel'} ${amount(goal, u)}</small>` : ''}</span>${goal ? `<span class="bar"><i class="${dir < 0 ? (q > 1 ? 'hi' : 'lim') : q >= 1 ? 'ok' : ''}" style="width:${Math.min(100, q * 100)}%"></i></span>` : ''}</button>` +
+      (open === k ? `<div class="top4">${top.length ? top.map(o => `<div><span>${esc(o[0])}</span><span>${amount(o[1], u)}</span></div>`).join('') : '<p class="mut last">Dazu gibt es bei deinen Einträgen keine Werte.</p>'}</div>` : '');
+  }).join('')}</section>`).join('');
+}
+function show(v) {
+  view = v; open = null;
+  for (const id of ['tag', 'nut', 'verlauf']) $('#v-' + id).hidden = id !== v;
+  document.querySelectorAll('[data-view]').forEach(b => (b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  $('.hero').classList.toggle('slim', v !== 'tag');
+  render(); scrollTo(0, 0);
+}
+
 function renderMeals() {
   const e = ents(cur);
   $('#meals').innerHTML = MEALS.map(([id, n]) => {
@@ -283,16 +326,19 @@ function renderSet() {
   $('#sk').value = S.set.k; $('#sp').value = S.set.p; $('#sf').value = S.set.f; $('#sg').value = S.set.goal;
   $('#blast').textContent = S.backup ? 'Letzte Sicherung: ' + pd(S.backup).toLocaleDateString('de-AT') : 'Noch keine Sicherung gemacht.';
 }
-function render() { $('#dlabel').textContent = label(cur); $('#back0').hidden = cur === today(); renderDays(); renderSum(); renderMeals(); renderWeek(); renderW(); }
+function render() { $('#dlabel').textContent = label(cur); $('#back0').hidden = cur === today(); renderDays(); renderSum(); renderMeals(); renderNut(); if (view === 'verlauf') { renderWeek(); renderW(); } }
 
 /* ---------- Eingebaute Datenbank und Suche ---------- */
 async function loadDb() {
   try {
     const q = await fetch('data/foods.json');
     if (!q.ok) throw new Error('HTTP ' + q.status);
-    DB = (await q.json()).map(a => ({ id: a[0], n: a[1], k: a[2], p: a[3] || 0, c: a[4] || 0, f: a[5] || 0, x: cleanExtra({ su: a[6], sa: a[7], fi: a[8], sl: a[9] }),
-      src: SOURCES[a[10]], pg: a[11] || 100, pl: a[11] ? '1 Portion' : '', u: a[12] || 'g', db: 1,
+    DB = (await q.json()).map(a => ({ id: a[0], n: a[1], k: a[2], p: a[3] || 0, c: a[4] || 0, f: a[5] || 0, x: cleanExtra(Object.assign({ su: a[6], sa: a[7], fi: a[8], sl: a[9] }, a[13] && Object.fromEntries(FINE.map((e, i) => [e[0], a[13][i]])))),
+      src: SOURCES[a[10]], pg: a[11] || 100, pl: a[11] ? '1 Portion' : '', u: a[12] ? 'ml' : 'g', db: 1,
       miss: [[3, 'Eiweiß'], [4, 'Kohlenhydrate'], [5, 'Fett']].filter(m => a[m[0]] == null).map(m => m[1]) }));
+    const by = new Map(DB.map(f => [f.id, f]));
+    for (const f of BASE) if (LIKE[f.n] && by.has(LIKE[f.n])) f.x = { ...by.get(LIKE[f.n]).x, ...f.x };
+    render();
     if (dlg.open && !sel) dRender(true);
   } catch (e) { console.warn(e); }
 }
@@ -370,6 +416,8 @@ async function off(path, host = OFF) {
     return await q.json();
   } finally { clearTimeout(t); }
 }
+const OFF_FINE = [['K', 'potassium', 1e3], ['Ca', 'calcium', 1e3], ['Mg', 'magnesium', 1e3], ['Fe', 'iron', 1e3], ['Zn', 'zinc', 1e3], ['I', 'iodine', 1e6], ['vA', 'vitamin-a', 1e6], ['v6', 'vitamin-b6', 1e3],
+  ['v12', 'vitamin-b12', 1e6], ['vC', 'vitamin-c', 1e3], ['vD', 'vitamin-d', 1e6], ['vE', 'vitamin-e', 1e3], ['fo', 'vitamin-b9', 1e6]];
 function fromOff(p, code) {
   const nu = p.nutriments || {}, g = k => num(nu[k + '_100g']);
   const kj = g('energy-kj') ?? g('energy');
@@ -383,7 +431,7 @@ function fromOff(p, code) {
   const f = { id: 'o' + bare(bc), n, k: k == null ? null : r1(k), p: g('proteins') || 0, c: g('carbohydrates') || 0, f: g('fat') || 0,
     pg: sq || (small ? pq : 100), pl: sq ? '1 Portion' : small ? 'Ganze Packung' : '',
     u: p.product_quantity_unit === 'ml' || p.serving_quantity_unit === 'ml' ? 'ml' : 'g', bc, off: 1,
-    x: cleanExtra({ su: g('sugars'), sa: g('saturated-fat'), fi: g('fiber'), sl: g('salt') }) };
+    x: cleanExtra({ su: g('sugars'), sa: g('saturated-fat'), fi: g('fiber'), sl: g('salt'), mo: g('monounsaturated-fat'), po: g('polyunsaturated-fat'), ...Object.fromEntries(OFF_FINE.map(([k, n, m]) => [k, g(n) == null ? null : g(n) * m])) }) };
   f.miss = [['proteins', 'Eiweiß'], ['carbohydrates', 'Kohlenhydrate'], ['fat', 'Fett']].filter(m => g(m[0]) == null).map(m => m[1]);
   return f;
 }
@@ -684,6 +732,14 @@ $('#copy').addEventListener('click', () => { setE(cur, ents(addD(cur, -1)).map(x
 const mealNow = () => { const h = new Date().getHours(); return h >= 4 && h < 11 ? 'fr' : h >= 11 && h < 15 ? 'mi' : h >= 17 && h < 22 ? 'ab' : 'sn'; };
 $('#fscan').addEventListener('click', () => { openAdd(mealNow()); startScan(); });
 $('#fadd').addEventListener('click', () => openAdd(mealNow()));
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => show(b.dataset.view));
+$('#v-nut').addEventListener('click', ev => {
+  const t = ev.target.closest('button'); if (!t) return;
+  if (t.dataset.span) span = +t.dataset.span;
+  if (t.dataset.nut) open = open === t.dataset.nut ? null : t.dataset.nut;
+  const k = t.dataset.nut; renderNut();
+  if (k) document.querySelector(`[data-nut="${k}"]`).focus({ preventScroll: true });
+});
 for (const id of ['#days', '#week']) $(id).addEventListener('click', ev => { const t = ev.target.closest('[data-day]'); if (t) { cur = t.dataset.day; render(); } });
 $('#prev').addEventListener('click', () => { cur = addD(cur, -7); render(); });
 $('#next').addEventListener('click', () => { cur = addD(cur, 7); render(); });

@@ -3,7 +3,8 @@
 bls.json (BLS 4.0), swiss.json (nur fertige Gerichte), restaurants.json.
 
 Aufruf: python3 tools/build_foods.py <Ordner mit den drei Dateien>
-Zeile: [id, Name, kcal, Eiweiß, KH, Fett, Zucker, ges. Fett, Ballaststoffe, Salz, Quelle, Portion, Einheit]
+Zeile: [id, Name, kcal, Eiweiß, KH, Fett, Zucker, ges. Fett, Ballaststoffe, Salz, Quelle, Portion, Einheit, [Feinwerte]]
+Feinwerte in der Reihenfolge von FINE, fehlende Werte sind null.
 """
 import json
 import re
@@ -12,6 +13,8 @@ from pathlib import Path
 
 src = Path(sys.argv[1])
 KEYS = ["kcal", "protein", "carbs", "fat", "sugar", "saturatedFat", "fiber", "salt"]
+FINE = ["monoFat", "polyFat", "potassium", "calcium", "magnesium", "iron", "zinc", "iodine",
+        "vitaminA", "vitaminB6", "vitaminB12", "vitaminC", "vitaminD", "vitaminE", "folate"]
 out = []
 
 
@@ -25,14 +28,27 @@ def values(keys, vals):
     return [int(x) if x is not None and x == int(x) else x for x in r]
 
 
-def add(id_, name, vals, source, portion=None, unit=None):
+def fine(keys, vals):
+    got = dict(zip(keys, vals))
+    r = []
+    for k in FINE:
+        v = got.get(k)
+        if v is not None:
+            v = round(v, 0 if v >= 20 else 1 if v >= 2 else 2)
+            v = int(v) if v == int(v) else v
+        r.append(v)
+    return r
+
+
+def add(id_, name, vals, source, portion=None, unit=None, extra=None):
     if vals[0] is None:
         return
     row = [id_, name, *vals, source]
-    if portion:
-        row += [portion, unit or "g"]
-    elif unit == "ml":
-        row += [None, "ml"]
+    row += [portion or 0, 1 if unit == "ml" else 0]
+    if extra and any(v is not None for v in extra):
+        row.append(extra)
+    while row[-1] == 0:
+        row.pop()
     out.append(row)
 
 
@@ -40,12 +56,12 @@ bls = load("bls.json")
 dry = re.compile(r"pulver|trocken|getrocknet|roh|bohne|instant|blätter|konzentrat|sirup", re.I)
 for code, name, vals in bls["foods"]:
     drink = code[0] in "NP" and not dry.search(name)
-    add(code, name, values(bls["keys"], vals), 0, unit="ml" if drink else None)
+    add(code, name, values(bls["keys"], vals), 0, unit="ml" if drink else None, extra=fine(bls["keys"], vals))
 
 swiss = load("swiss.json")
 for code, name, vals, cat, _ in swiss["foods"]:
     if cat.startswith("Gerichte"):
-        add(code, re.sub(r", zubereitet", "", name), values(swiss["keys"], vals), 1)
+        add(code, re.sub(r", zubereitet", "", name), values(swiss["keys"], vals), 1, extra=fine(swiss["keys"], vals))
 
 rest = load("restaurants.json")
 for code, chain, name, _, portion, unit, vals in rest["foods"]:
