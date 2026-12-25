@@ -1,5 +1,5 @@
 // Eigene Dateien offline verfügbar machen. Produktabfragen gehen immer direkt ins Netz.
-const C = 'kalorien-v5';
+const C = 'kalorien-v6';
 const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'manifest.webmanifest'];
 const STATIC = ['data/foods.json', 'vendor/zxing-reader.js', 'vendor/zxing_reader.wasm',
   'fonts/inter-400.woff2', 'fonts/inter-600.woff2', 'fonts/grotesk-600.woff2', 'fonts/grotesk-700.woff2',

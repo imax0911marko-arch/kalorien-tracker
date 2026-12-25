@@ -4,6 +4,8 @@ const K = 'kt1';
 const OFF = 'https://world.openfoodfacts.org';
 const OFF_SEARCH = 'https://search.openfoodfacts.org';
 const OFF_FIELDS = 'code,product_name,product_name_de,brands,nutriments,serving_quantity,serving_quantity_unit,product_quantity,product_quantity_unit';
+// Private Claude-Seite, die Essen per Foto und Beschreibung schätzt. Nur ihr Besitzer kann sie öffnen.
+const GUESS_URL = 'https://claude.ai/artifact/KRCsJLCT4VYkqqfCUxpVos';
 const MEALS = [['fr', 'Frühstück'], ['mi', 'Mittagessen'], ['ab', 'Abendessen'], ['sn', 'Snacks']];
 // Name, kcal, Eiweiß, Kohlenhydrate, Fett (pro 100 g), Portion in g, Portionsname
 const RAW = [
@@ -586,7 +588,7 @@ function list() {
   const o = find(q, l);
   return { l: o.l.slice(0, 40), guess: o.guess };
 }
-const src = f => (f.src ? f.src : f.base ? 'Richtwert' : f.off ? 'Open Food Facts' : 'Eigenes');
+const src = f => (f.src ? f.src : f.est ? 'Schätzung' : f.base ? 'Richtwert' : f.off ? 'Open Food Facts' : 'Eigenes');
 const row = (f, a) => `<button class="it" ${a}><span>${esc(f.n)}<small>${src(f)}${f.pl ? ' · ' + esc(f.pl) : ''}</small></span><span class="mut">${r(f.k)} kcal/100 ${f.u || 'g'}</span></button>`;
 const fld = (id, l, v, x = '') => `<div class="${x}"><label for="${id}">${l}</label><input id="${id}" ${id === 'nn' || id === 'xn' ? 'autocomplete="off"' : `inputmode="${id === 'nbc' ? 'numeric' : 'decimal'}"`} value="${esc(v ?? '')}"></div>`;
 function dRender(keep) {
@@ -606,6 +608,14 @@ function dRender(keep) {
     b.innerHTML = `<h2>${id ? 'Werte ändern' : 'Eigenes Lebensmittel'}</h2><p class="mut">${esc(sel.note || 'Werte von der Packung, pro 100 g oder 100 ml.')}</p>
     <div class="grid2">${fld('nn', 'Name', p.n, 'full')}${fld('nk', 'kcal pro 100', p.k)}${fld('np', 'Eiweiß g', p.p || '')}${fld('nc', 'Kohlenhydrate g', p.c || '')}${fld('nf', 'Fett g', p.f || '')}${fld('npg', 'Portion (g oder ml)', p.pg || 100)}${fld('nbc', 'Barcode (optional)', p.bc)}</div>
     <p class="err" id="nerr"></p><div class="qb"><button class="pri" id="nsave">Speichern</button><button id="back">Zurück</button></div>`;
+  } else if (m === 'essen') {
+    b.innerHTML = `<h2>Essen per Foto schätzen</h2><p class="mut">Für alles ohne Packung, z. B. selbst Gekochtes. Claude schätzt aus Foto und Beschreibung, das Ergebnis ist ein ungefährer Wert.</p>
+    <a class="btn pri" href="${GUESS_URL}" target="_blank" rel="noopener">1. Foto machen und schätzen</a>
+    <p class="mut gap">Tippe dort am Ende auf „Für den Tracker kopieren“ und komm hierher zurück.</p>
+    <button class="big" id="epaste">2. Schätzung einfügen</button>
+    <p class="err" id="nerr"></p>
+    <div id="ebox" hidden><label for="etxt">Halte den Finger ins Feld und tippe auf „Einsetzen“</label><textarea id="etxt" rows="3" autocomplete="off"></textarea></div>
+    <div class="qb"><button id="back">Zurück</button></div>`;
   } else if (m === 'schnell') {
     b.innerHTML = `<h2>Schnell eintragen</h2><div class="grid2">${fld('xn', 'Bezeichnung', '', 'full')}${fld('xk', 'kcal', '')}${fld('xp', 'Eiweiß g (optional)', '')}</div>
     <p class="err" id="nerr"></p><div class="qb"><button class="pri" id="xsave">Eintragen</button><button id="back">Zurück</button></div>`;
@@ -617,7 +627,7 @@ function dRender(keep) {
     <label for="gr">Menge in ${u}</label><div class="step"><button data-step="-1" aria-label="Weniger">−</button><input id="gr" inputmode="decimal" enterkeyhint="done" value="${de(editing ? editing.g : f.pg || 100)}"><button data-step="1" aria-label="Mehr">+</button></div>
     ${editing ? '' : `<div class="qb">${f.pl ? `<button data-g="${f.pg}">${esc(f.pl)} (${de(f.pg)} ${u})</button><button data-g="${f.pg * 2}">Doppelt</button>` : ''}<button data-g="100">100 ${u}</button></div>
     <div class="seg" role="group" aria-label="Mahlzeit">${MEALS.map(x => `<button data-meal="${x[0]}" aria-pressed="${x[0] === meal}">${x[1].replace('essen', '')}</button>`).join('')}</div>`}
-    <button class="pri big" id="addgo">${editing ? 'Menge speichern' : 'Hinzufügen'}</button><div class="qb"><button id="back">${editing ? 'Abbrechen' : 'Zurück'}</button>${editing || f.base || f.db ? '' : `<button id="fedit">Werte ändern</button>${S.foods[f.id] ? '<button id="fdel">Löschen</button>' : ''}`}</div>`;
+    <button class="pri big" id="addgo">${editing ? 'Menge speichern' : 'Hinzufügen'}</button><div class="qb"><button id="back">${editing ? 'Abbrechen' : 'Zurück'}</button>${editing || f.base || f.db ? '' : `<button id="fedit">${f.est ? 'Als eigenes Essen merken' : 'Werte ändern'}</button>${S.foods[f.id] ? '<button id="fdel">Löschen</button>' : ''}`}</div>`;
     pv();
   } else {
     const { l, guess } = list(), q = $('#q').value.trim(), o = offRes && offRes.q === q ? offRes : null;
@@ -625,9 +635,12 @@ function dRender(keep) {
       : o.busy ? `<p class="mut">Suche in der Produktdatenbank …</p>`
       : o.err ? `<p class="err">Die Produktdatenbank ist gerade nicht erreichbar. Scannen geht oft trotzdem.</p><button class="off" id="offgo">Nochmal versuchen</button>`
       : `<h2 class="sub">Aus der Produktdatenbank</h2>` + (o.l.length ? o.l.map((f, i) => row(f, `data-o="${i}"`)).join('') : '<p class="mut">Keine Treffer. Scann das Produkt oder leg es mit „+ Eigenes“ an.</p>');
+    // bei leerer Suche oben, sonst unter den Treffern
+    const guessBtn = tab === 'alle' ? `<button class="it" data-mode="essen"><span>Essen per Foto schätzen<small>Für selbst Gekochtes ohne Packung</small></span><span class="hot">${svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}</span></button>` : '';
     b.innerHTML = `<div class="tabs">${[['alle', 'Alle'], ['zuletzt', 'Zuletzt'], ['meine', 'Meine']].map(t => `<button data-tab="${t[0]}" aria-pressed="${tab === t[0]}">${t[1]}</button>`).join('')}<button data-mode="neu">+ Eigenes</button><button data-mode="schnell">Schnell</button></div>` +
+      (q ? '' : guessBtn) +
       (guess ? `<p class="mut">Nichts genau so gefunden. Meinst du:</p>` : '') +
-      (l.length ? l.map(f => row(f, `data-f="${esc(f.id)}"`)).join('') : `<p class="mut">${q ? 'Nichts in der eingebauten Liste gefunden.' : tab === 'meine' ? 'Gescannte und eigene Produkte landen hier.' : 'Hier stehen deine letzten Lebensmittel.'}</p>`) + on;
+      (l.length ? l.map(f => row(f, `data-f="${esc(f.id)}"`)).join('') : `<p class="mut">${q ? 'Nichts in der eingebauten Liste gefunden.' : tab === 'meine' ? 'Gescannte und eigene Produkte landen hier.' : 'Hier stehen deine letzten Lebensmittel.'}</p>`) + on + (q ? guessBtn : '');
   }
 }
 function pv() {
@@ -643,6 +656,28 @@ function back() {
   sel = null; dRender();
 }
 
+// Kopierte Schätzung lesen: Werte für die ganze Portion, umgerechnet auf 100 g, damit die Menge änderbar bleibt
+function readGuess(t) {
+  let j;
+  try { j = JSON.parse(String(t).match(/\{[^{}]*\}/)[0]); } catch (e) { return null; }
+  const g = num(j.g), k = num(j.k);
+  if (j.kt !== 1 || !g || g > 5000 || k == null) return null;
+  const m = 100 / g, v = { k: k * m, p: (num(j.p) || 0) * m, c: (num(j.c) || 0) * m, f: (num(j.f) || 0) * m };
+  if (v.k > 905 || v.p + v.c + v.f > 105) return null;
+  return { n: String(j.n || 'Selbst gekocht').slice(0, 120), ...v, pg: r(g), pl: 'Ganze Portion', u: 'g', est: 1,
+    x: scaleX(cleanExtra({ su: j.su, sa: j.sa, fi: j.fi, sl: j.sl }), m) };
+}
+async function pasteGuess() {
+  const mine = sel;
+  let t = '';
+  try { t = await navigator.clipboard.readText(); } catch (e) { /* nicht erlaubt: Textfeld zeigen */ }
+  if (sel !== mine) return;
+  const f = readGuess(t);
+  if (f) { sel = f; dRender(); return; }
+  $('#nerr').textContent = t ? 'Das ist keine Schätzung. Tippe auf der Foto-Seite zuerst auf „Für den Tracker kopieren“.' : '';
+  $('#ebox').hidden = false; $('#etxt').focus();
+}
+
 function addGo() {
   const g = num($('#gr').value), f = sel, m = g / 100;
   if (!g) { toast('Gib eine Menge ein.'); return; }
@@ -650,7 +685,7 @@ function addGo() {
   if (editing) { const id = editing.id; setE(cur, ents(cur).map(x => (x.id === id ? { ...x, ...v } : x))); render(); }
   else {
     if (f.off && !S.foods[f.id]) S.foods[f.id] = cleanFood(f);
-    bump(f.id);
+    if (f.id) bump(f.id);
     addEntry({ n: f.n, ...v });
   }
   dlg.close();
@@ -671,8 +706,9 @@ $('#dbody').addEventListener('click', ev => {
   else if (t.id === 'retry') lookup(sel.retry);
   else if (t.id === 'manual') { sel = { mode: 'neu', pre: { bc: sel.retry } }; dRender(); }
   else if (t.id === 'codego') codeGo();
+  else if (t.id === 'epaste') pasteGuess();
   else if (t.id === 'addgo') addGo();
-  else if (t.id === 'fedit') { sel = { mode: 'neu', pre: sel }; dRender(); }
+  else if (t.id === 'fedit') { const f = sel; sel = f.est ? { mode: 'neu', pre: { ...f, k: r1(f.k), p: r1(f.p), c: r1(f.c), f: r1(f.f) }, note: 'Geschätzte Werte pro 100 g. Danach findest du es unter „Meine“ wieder.' } : { mode: 'neu', pre: f }; dRender(); }
   else if (t.id === 'fdel') { delete S.foods[sel.id]; save(); sel = null; dRender(); toast('Aus deiner Liste gelöscht. Einträge im Tagebuch bleiben.'); }
   else if (t.id === 'nsave') {
     const n = $('#nn').value.trim(), k = num($('#nk').value), p = sel.pre || {};
@@ -691,7 +727,13 @@ function codeGo() {
   if (c.length < 8 || c.length > 14) { toast('Ein Barcode hat 8 bis 14 Ziffern.'); return; }
   stopScan(); lookup(c);
 }
-$('#dbody').addEventListener('input', ev => { if (ev.target.id === 'gr') pv(); });
+$('#dbody').addEventListener('input', ev => {
+  if (ev.target.id === 'gr') pv();
+  else if (ev.target.id === 'etxt') {
+    const f = readGuess(ev.target.value);
+    if (f) { sel = f; dRender(); } else $('#nerr').textContent = ev.target.value.trim() ? 'Das ist keine Schätzung. Tippe auf der Foto-Seite zuerst auf „Für den Tracker kopieren“.' : '';
+  }
+});
 $('#dbody').addEventListener('keydown', ev => {
   if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
   if (ev.target.id === 'gr') addGo(); else if (ev.target.id === 'code') codeGo();
